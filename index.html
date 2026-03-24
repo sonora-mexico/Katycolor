@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Katy Color</title>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+
+<style>
+
+body{
+font-family:Arial;
+background:#ffe6f0;
+margin:0;
+}
+
+header{
+background:#ff4da6;
+color:white;
+padding:15px;
+text-align:center;
+font-size:22px;
+}
+
+.container{
+padding:20px;
+}
+
+.hora{
+padding:12px;
+margin:6px 0;
+border-radius:8px;
+cursor:pointer;
+}
+
+.disponible{
+background:#b3ffcc;
+}
+
+.pendiente{
+background:#fff3b3;
+}
+
+.ocupado{
+background:#ffb3b3;
+}
+
+.card{
+background:white;
+padding:10px;
+margin:10px 0;
+border-radius:10px;
+}
+
+input{
+padding:10px;
+width:100%;
+margin:5px 0;
+}
+
+button{
+background:#ff4da6;
+color:white;
+border:none;
+padding:10px;
+border-radius:5px;
+margin-top:5px;
+}
+
+img,video{
+width:100%;
+margin-top:10px;
+border-radius:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+💅 Katy Color - Agenda Pública
+</header>
+
+<div class="container">
+
+<h2>📅 Agenda de Hoy</h2>
+
+<div id="agenda"></div>
+
+<h2>🔐 Panel Katy</h2>
+
+<input type="password" id="clave" placeholder="Clave">
+<button onclick="login()">Entrar</button>
+
+<div id="panel"></div>
+
+</div>
+
+<script>
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAK9yQ8kJyAqYgh7UzW1yhLw9yrCp7ocDU",
+  authDomain: "katy-color-aec87.firebaseapp.com",
+  projectId: "katy-color-aec87",
+  storageBucket: "katy-color-aec87.firebasestorage.app",
+  messagingSenderId: "860775555891",
+  appId: "1:860775555891:web:caf06d8500dced2466d446"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const db = firebase.firestore();
+
+const horas = [9,10,11,12,1,2,3,4,5,6,7];
+
+function cargarAgenda(){
+
+const agenda = document.getElementById("agenda");
+
+db.collection("citas").onSnapshot(snapshot=>{
+
+agenda.innerHTML="";
+
+horas.forEach(h=>{
+
+let estado="disponible";
+
+snapshot.forEach(doc=>{
+
+let c=doc.data();
+
+if(c.hora==h){
+estado=c.estado;
+}
+
+});
+
+agenda.innerHTML+=`
+<div class="hora ${estado}" onclick="reservar(${h})">
+${h}:00 - ${estado}
+</div>
+`;
+
+});
+
+});
+
+}
+
+function reservar(hora){
+
+let nombre = prompt("Nombre");
+if(!nombre) return;
+
+let telefono = prompt("Telefono");
+if(!telefono) return;
+
+let servicio = prompt("Servicio (Gelish/Uñas)");
+
+db.collection("citas").add({
+
+nombre:nombre,
+telefono:telefono,
+servicio:servicio,
+hora:hora,
+estado:"pendiente",
+fecha:new Date().toISOString()
+
+});
+
+alert("Solicitud enviada a Katy Color");
+
+}
+
+function login(){
+
+let clave = document.getElementById("clave").value;
+
+if(clave=="katy123"){
+
+mostrarPanel();
+
+}else{
+
+alert("Clave incorrecta");
+
+}
+
+}
+
+function mostrarPanel(){
+
+const panel = document.getElementById("panel");
+
+db.collection("citas").onSnapshot(snapshot=>{
+
+panel.innerHTML="<h3>Solicitudes</h3>";
+
+snapshot.forEach(doc=>{
+
+let c=doc.data();
+
+panel.innerHTML+=`
+
+<div class="card">
+
+<b>${c.nombre}</b><br>
+Hora: ${c.hora}:00<br>
+Servicio: ${c.servicio}<br>
+Estado: ${c.estado}<br><br>
+
+<button onclick="aprobar('${doc.id}')">Aprobar</button>
+<button onclick="eliminar('${doc.id}')">Eliminar</button>
+
+</div>
+
+`;
+
+});
+
+});
+
+}
+
+function aprobar(id){
+
+db.collection("citas").doc(id).update({
+
+estado:"ocupado"
+
+});
+
+alert("Cita confirmada");
+
+}
+
+function eliminar(id){
+
+db.collection("citas").doc(id).delete();
+
+}
+
+cargarAgenda();
+
+</script>
+
+</body>
+</html>
